@@ -46,7 +46,6 @@ class RatingController extends Controller
             ]
         );
 
-        // إشعار لجميع الأدمن
         $admins = User::where('role', 'admin')->get();
         foreach ($admins as $admin) {
             $admin->notify(new NewRatingPending($car, $request->user()));

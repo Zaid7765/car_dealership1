@@ -26,7 +26,7 @@ Route::post('/ai/chat', [AiController::class, 'chat']);
 Route::get('/auctions', [AuctionController::class, 'index']);
 
 
-Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
     
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [AuthController::class, 'profile']);
@@ -67,7 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auctions/{auctionId}/finish', [AuctionController::class, 'finishExpired']);
 });
 
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+    Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
     Route::get('/users', [AdminController::class, 'users']);
     Route::delete('/users/{id}', [AdminController::class, 'deleteUser']);
     Route::get('/cars', [AdminController::class, 'cars']);
