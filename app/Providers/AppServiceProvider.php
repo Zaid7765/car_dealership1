@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use PDO;
 
@@ -29,15 +30,12 @@ class AppServiceProvider extends ServiceProvider
 
             $options = Config::get('database.connections.mysql.options', []);
             $options[$sslCaAttr] = $caPath;
-
-            if (env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT') !== null) {
-                $options[$sslVerifyAttr] = filter_var(
-                    env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
-                    FILTER_VALIDATE_BOOLEAN
-                );
-            }
+            $options[$sslVerifyAttr] = env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT') !== null
+                ? filter_var(env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'), FILTER_VALIDATE_BOOLEAN)
+                : false;
 
             Config::set('database.connections.mysql.options', $options);
+            DB::purge('mysql');
         }
     }
 }
