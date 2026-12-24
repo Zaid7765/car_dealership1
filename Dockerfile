@@ -47,14 +47,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf \
     && a2enmod rewrite \
-    && echo "ServerName localhost" >> /etc/apache2/apache2.conf
+    && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
+    && printf '%s\n' \
+        '<Directory /var/www/html/public>' \
+        '    Options Indexes FollowSymLinks' \
+        '    AllowOverride All' \
+        '    Require all granted' \
+        '</Directory>' \
+        '<Directory /var/www/html/storage/app/public>' \
+        '    Options FollowSymLinks' \
+        '    AllowOverride None' \
+        '    Require all granted' \
+        '</Directory>' \
+        > /etc/apache2/conf-available/laravel-storage.conf \
+    && a2enconf laravel-storage
 
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
 
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+RUN rm -rf /var/www/html/public/storage \
+    && mkdir -p /var/www/html/storage/app/public \
+    && find /var/www/html/storage/app/public -name ".htaccess" -delete \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
-CMD ["sh", "-c", "rm -f bootstrap/cache/*.php && php artisan config:clear && php artisan migrate --force || true; exec apache2-foreground"]
+CMD ["sh", "-c", "rm -f bootstrap/cache/*.php public/storage && php artisan config:clear && php artisan storage:link  true && chown -R www-data:www-data /var/www/html/storage/app/public && php artisan migrate --force  true; exec apache2-foreground"]
