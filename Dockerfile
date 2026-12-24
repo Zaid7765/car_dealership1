@@ -46,31 +46,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf \
-    && a2enmod rewrite \
+    && a2enmod rewrite alias \
     && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
     && printf '%s\n' \
-        '<Directory /var/www/html/public>' \
-        '    Options Indexes FollowSymLinks' \
-        '    AllowOverride All' \
-        '    Require all granted' \
-        '</Directory>' \
+        'Alias /storage /var/www/html/storage/app/public' \
         '<Directory /var/www/html/storage/app/public>' \
-        '    Options FollowSymLinks' \
+        '    Options -Indexes +FollowSymLinks' \
         '    AllowOverride None' \
         '    Require all granted' \
         '</Directory>' \
         > /etc/apache2/conf-available/laravel-storage.conf \
-    && a2enconf laravel-storage
+        && a2enconf laravel-storage
 
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
 
 RUN rm -rf /var/www/html/public/storage \
-    && mkdir -p /var/www/html/storage/app/public \
+    && mkdir -p /var/www/html/storage/app/public/cars \
     && find /var/www/html/storage/app/public -name ".htaccess" -delete \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
-CMD ["sh", "-c", "rm -f bootstrap/cache/*.php public/storage && php artisan config:clear && php artisan storage:link  true && chown -R www-data:www-data /var/www/html/storage/app/public && php artisan migrate --force  true; exec apache2-foreground"]
+CMD ["sh", "-c", "rm -rf bootstrap/cache/*.php public/storage && mkdir -p storage/app/public/cars && chown -R www-data:www-data storage bootstrap/cache && php artisan config:clear && php artisan migrate --force || true; exec apache2-foreground"]
