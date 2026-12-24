@@ -21,6 +21,7 @@ FROM php:8.3-apache AS runtime
 WORKDIR /var/www/html
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
         default-mysql-client \
         curl \
         git \
@@ -29,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libonig-dev \
         libzip-dev \
         libicu-dev \
+    && update-ca-certificates \
     && docker-php-ext-install \
         pdo_mysql \
         mbstring \
